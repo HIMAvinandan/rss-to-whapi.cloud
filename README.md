@@ -1,3 +1,14 @@
+<!-- XONE-PROJECT-SYNC:START -->
+## Xone project record — Ordinal Web and Integration Initiatives (PRJ-006)
+
+**Repository role:** RSS-to-WhatsApp integration utility; current ownership, use and relationship to the user's other projects require confirmation.
+**Project state:** README documents upstream workflow; current deployment and account configuration unverified.
+**Central dossier:** https://github.com/HIMAvinandan/xone/blob/main/PROJECTS/ordinal-web-integration/README.md
+**Source:** Xone `main` @ `4d8285f738bf`
+
+_This managed project-information section is synchronised from Xone. Repository-specific technical instructions below remain maintained at this location._
+<!-- XONE-PROJECT-SYNC:END -->
+
 ![rss-to-whapi-illustration](https://github.com/user-attachments/assets/bd1debef-a2f8-461d-8853-7c520eb70f55)
 
 ## Background
