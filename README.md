@@ -3,6 +3,7 @@
 
 **Repository role:** RSS-to-WhatsApp integration utility; current ownership, use and relationship to the user's other projects require confirmation.
 **Project state:** README documents upstream workflow; current deployment and account configuration unverified.
+**Evidence quality:** Repository-observed integration instructions and upstream attribution; current ownership, account setup and deployment unverified.
 **Central dossier:** https://github.com/HIMAvinandan/xone/blob/main/PROJECTS/ordinal-web-integration/README.md
 **Source:** Xone `main` @ `4d8285f738bf`
 
