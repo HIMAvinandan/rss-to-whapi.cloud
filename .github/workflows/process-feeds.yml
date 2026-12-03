@@ -29,11 +29,9 @@ concurrency:
 
 jobs:
   process:
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      inputs.authorize_whatsapp_send == true &&
-      inputs.compute_estimate_acknowledged == true &&
-      inputs.inputs.compute_budget_minutes == '1'
+    # HARD DISABLED: no runner allocation without a separately approved,
+    # preflighted workflow whose sole purpose is direct monetary gain.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
