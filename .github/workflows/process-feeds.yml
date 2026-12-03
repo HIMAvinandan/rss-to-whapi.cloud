@@ -2,67 +2,83 @@ name: Process feeds
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '*/30 * * * *'
+    inputs:
+      authorize_whatsapp_send:
+        description: "Explicitly authorize processing that may send WhatsApp messages"
+        required: true
+        type: boolean
+        default: false
+      compute_estimate_acknowledged:
+        description: "Confirm the compute estimate and accept the runtime cap"
+        required: true
+        type: boolean
+        default: false
+      compute_budget_minutes:
+        description: "Hard maximum runner minutes (1–10)"
+        required: true
+        type: choice
+        options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+        default: "10"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rss-to-whapi-manual-process
+  cancel-in-progress: true
 
 jobs:
   process:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.authorize_whatsapp_send == true &&
+      inputs.compute_estimate_acknowledged == true &&
+      inputs.compute_budget_minutes >= 1 &&
+      inputs.compute_budget_minutes <= 10
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
+    timeout-minutes: ${{ fromJSON(inputs.compute_budget_minutes) }}
     steps:
-      - name: Check for required secrets
+      - name: Record the accepted compute ceiling
         run: |
-          if [ -z "${{ secrets.WHATSAPP_API_TOKEN }}" ]; then
-            echo "Error: WHATSAPP_API_TOKEN secret is not set"
-            exit 1
-          fi
-          if [ -z "${{ secrets.WHATSAPP_CHANNEL }}" ]; then
-            echo "Error: WHATSAPP_CHANNEL secret is not set"
-            exit 1
-          fi
-          echo "All required secrets are present"
+          echo "Runner ceiling: ${{ inputs.compute_budget_minutes }} minute(s)"
+          echo "Indicative Linux 2-core ceiling: accepted minutes x USD 0.006/min; maximum USD 0.06."
 
-      - name: Checkout repository
+      - name: Check out repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
-      - name: Check for feeds.json
+      - name: Check required secrets and feed configuration
+        env:
+          WHATSAPP_API_TOKEN: ${{ secrets.WHATSAPP_API_TOKEN }}
+          WHATSAPP_CHANNEL: ${{ secrets.WHATSAPP_CHANNEL }}
         run: |
-          if [ ! -f feeds.json ]; then
-            echo "Error: feeds.json file is not present"
-            exit 1
-          fi
-          echo "feeds.json found"
+          test -n "$WHATSAPP_API_TOKEN" || { echo "WHATSAPP_API_TOKEN is not set"; exit 1; }
+          test -n "$WHATSAPP_CHANNEL" || { echo "WHATSAPP_CHANNEL is not set"; exit 1; }
+          test -f feeds.json || { echo "feeds.json is not present"; exit 1; }
+          echo "Required configuration is present."
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: "3.2"
           bundler-cache: true
 
-      - name: Process feeds
+      - name: Process feeds and authorized WhatsApp sends
         env:
           WHATSAPP_API_TOKEN: ${{ secrets.WHATSAPP_API_TOKEN }}
           WHATSAPP_CHANNEL: ${{ secrets.WHATSAPP_CHANNEL }}
         run: ruby process_feeds.rb
 
-      - name: Check for changes
-        id: check-changes
-        run: |
-          if git diff --quiet feeds.json; then
-            echo "changed=false" >> $GITHUB_OUTPUT
-          else
-            echo "changed=true" >> $GITHUB_OUTPUT
-          fi
-
       - name: Save changes to feeds.json
-        if: steps.check-changes.outputs.changed == 'true'
+        if: success()
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add feeds.json
-          git commit -m "Update feeds.json with processed items"
-          git push
+          if git diff --quiet -- feeds.json; then
+            echo "No feed state changes."
+          else
+            git config --local user.email "action@github.com"
+            git config --local user.name "GitHub Action"
+            git add feeds.json
+            git commit -m "Update feeds.json with processed items"
+            git push
+          fi
