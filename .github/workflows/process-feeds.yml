@@ -14,11 +14,11 @@ on:
         type: boolean
         default: false
       compute_budget_minutes:
-        description: "Hard maximum runner minutes (1–10)"
+        description: "Hard maximum runner time: 1 minute"
         required: true
         type: choice
-        options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
-        default: "10"
+        options: ["1"]
+        default: "1"
 
 permissions:
   contents: write
@@ -33,15 +33,14 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       inputs.authorize_whatsapp_send == true &&
       inputs.compute_estimate_acknowledged == true &&
-      inputs.compute_budget_minutes >= 1 &&
-      inputs.compute_budget_minutes <= 10
+      inputs.inputs.compute_budget_minutes == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ fromJSON(inputs.compute_budget_minutes) }}
+    timeout-minutes: 1
     steps:
       - name: Record the accepted compute ceiling
         run: |
-          echo "Runner ceiling: ${{ inputs.compute_budget_minutes }} minute(s)"
-          echo "Indicative Linux 2-core ceiling: accepted minutes x USD 0.006/min; maximum USD 0.06."
+          echo "Runner ceiling: 1 minute"
+          echo "Indicative Linux 2-core ceiling: 1-minute maximum x USD 0.006/min; maximum USD 0.006."
 
       - name: Check out repository
         uses: actions/checkout@v4
